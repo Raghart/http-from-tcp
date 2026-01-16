@@ -3,18 +3,27 @@ package main
 import (
 	"fmt"
 	"log"
-	"os"
+	"net"
 )
 
 func main() {
-	file, err := os.Open("messages.txt")
+	netListener, err := net.Listen("tcp", ":42069")
 	if err != nil {
-		log.Fatalf("there was a problem while trying to open the msg file: %v", err)
+		log.Fatalf("there was a problem while trying to create the listener: %v", err)
 	}
-	defer file.Close()
+	defer netListener.Close()
 
-	strChannel := getLinesChannel(file)
-	for line := range strChannel {
-		fmt.Printf("read: %s\n", line)
+	for {
+		conn, err := netListener.Accept()
+		if err != nil {
+			log.Fatalf("error while trying to accept the connection: %v", err)
+		}
+		fmt.Println("A message has been accepted!")
+
+		strChannel := getLinesChannel(conn)
+		for line := range strChannel {
+			fmt.Println(line)
+		}
+		fmt.Println("The connection has been closed!")
 	}
 }
