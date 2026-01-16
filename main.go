@@ -6,6 +6,7 @@ import (
 	"io"
 	"log"
 	"os"
+	"strings"
 )
 
 func main() {
@@ -15,14 +16,30 @@ func main() {
 	}
 	defer file.Close()
 
+	currentLine := ""
 	for {
-		eight_bytes := make([]byte, 8)
-		n, err := file.Read(eight_bytes)
+		buffer := make([]byte, 8)
+		n, err := file.Read(buffer)
 
-		if errors.Is(err, io.EOF) && n == 0 {
-			return
+		if err != nil {
+			if currentLine != "" {
+				fmt.Printf("read: %s\n", currentLine)
+				currentLine = ""
+			}
+
+			if errors.Is(err, io.EOF) {
+				break
+			}
+			break
 		}
 
-		fmt.Printf("read: %s\n", eight_bytes[:n])
+		str := string(buffer[:n])
+		strParts := strings.Split(str, "\n")
+
+		for i := 0; i < len(strParts)-1; i++ {
+			fmt.Printf("read: %s%s\n", currentLine, strParts[i])
+			currentLine = ""
+		}
+		currentLine += strParts[len(strParts)-1]
 	}
 }
