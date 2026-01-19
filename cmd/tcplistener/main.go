@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"http-from-tcp/internal/request"
 	"log"
 	"net"
 )
@@ -20,10 +21,14 @@ func main() {
 		}
 		fmt.Println("A message has been accepted!")
 
-		strChannel := getLinesChannel(conn)
-		for line := range strChannel {
-			fmt.Println(line)
+		req, err := request.RequestFromReader(conn)
+		if err != nil {
+			log.Fatalf("error while trying to read the request: %v", err)
 		}
+		fmt.Println("Request line:")
+		fmt.Printf("- Method: %s\n", req.RequestLine.Method)
+		fmt.Printf("- Target: %s\n", req.RequestLine.RequestTarget)
+		fmt.Printf("- Version: %s\n", req.RequestLine.HttpVersion)
 		fmt.Println("The connection has been closed!")
 	}
 }
