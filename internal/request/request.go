@@ -15,35 +15,30 @@ func RequestFromReader(reader io.Reader) (*Request, error) {
 	req := &Request{Status: INITIALIZED}
 
 	for req.Status != DONE {
-		if readToIdx == len(buf) {
+		if readToIdx >= len(buf) {
 			newBuff := make([]byte, len(buf)*2)
 			copy(newBuff, buf)
 			buf = newBuff
 		}
 
-		sliceToRead := buf[readToIdx:]
-		numBytesRead, err := reader.Read(sliceToRead)
+		numBytesRead, err := reader.Read(buf[readToIdx:])
 		if err != nil {
 			if errors.Is(err, io.EOF) && numBytesRead == 0 {
 				req.Status = DONE
 				break
 			}
-			break
+			return nil, err
 		}
 
 		readToIdx += numBytesRead
 
-		numBytesParsed, err := req.parse(buf)
+		numBytesParsed, err := req.parse(buf[:readToIdx])
 		if err != nil {
 			return &Request{}, err
 		}
 
-		if numBytesParsed > 0 {
-			cleanBuf := make([]byte, len(buf))
-			copy(cleanBuf, buf[numBytesParsed:])
-			buf = cleanBuf
-			readToIdx -= numBytesParsed
-		}
+		copy(buf, buf[numBytesParsed:])
+		readToIdx -= numBytesParsed
 	}
 
 	return req, nil
