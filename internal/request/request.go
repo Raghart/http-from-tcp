@@ -2,58 +2,78 @@ package request
 
 import (
 	"errors"
-	"fmt"
 	"io"
 	"strings"
 	"unicode"
 )
 
+const bufferSize int = 8
+
 func RequestFromReader(reader io.Reader) (*Request, error) {
-	byteSlice, err := io.ReadAll(reader)
-	if err != nil {
-		return nil, fmt.Errorf("error while trying to read the reader: %v", err)
+	buf := make([]byte, bufferSize)
+	readToIdx := 0
+	req := &Request{Status: INITIALIZED}
+
+	for req.Status != DONE {
+		if readToIdx == len(buf) {
+			newBuff := make([]byte, len(buf)*2)
+			copy(newBuff, buf)
+			buf = newBuff
+		}
+
+		sliceToRead := buf[readToIdx:]
+		numBytesRead, err := reader.Read(sliceToRead)
+		if err != nil {
+			if errors.Is(err, io.EOF) && numBytesRead == 0 {
+				req.Status = DONE
+				break
+			}
+			break
+		}
+
+		readToIdx += numBytesRead
+
+		numBytesParsed, err := req.parse(buf)
+		if err != nil {
+			return &Request{}, err
+		}
+
+		if numBytesParsed > 0 {
+			cleanBuf := make([]byte, len(buf))
+			copy(cleanBuf, buf[numBytesParsed:])
+			buf = cleanBuf
+			readToIdx -= numBytesParsed
+		}
 	}
 
-	reqLine, err := parseRequestLine(string(byteSlice))
-	if err != nil {
-		return &Request{}, fmt.Errorf("Problem while trying to parse the request line: %v", err)
-	}
-
-	return &Request{
-		RequestLine: reqLine,
-	}, nil
+	return req, nil
 }
 
-func parseRequestLine(httpRequest string) (RequestLine, error) {
-	requestSlice := strings.Split(httpRequest, "\r\n")
+func parseRequestLine(httpRequest []byte) (*RequestLine, int, error) {
+	requestSlice := strings.Split(string(httpRequest), "\r\n")
+
+	if len(requestSlice) == 1 {
+		return nil, 0, nil
+	}
+
 	reqLine := strings.Split(requestSlice[0], " ")
 	if len(reqLine) != 3 {
-		return RequestLine{}, errors.New("Invalid number of parts in request line")
+		return &RequestLine{}, 0, errors.New("Invalid number of parts in request line")
 	}
 
 	for _, letter := range reqLine[0] {
 		if unicode.IsLower(letter) {
-			return RequestLine{}, errors.New("Invalid Method format, all letters must be in Uppercase")
+			return &RequestLine{}, 0, errors.New("Invalid Method format, all letters must be in Uppercase")
 		}
 	}
 
 	if reqLine[2] != "HTTP/1.1" {
-		return RequestLine{}, errors.New("Invalid HTTP version format, we are exclusively working with 1.1")
+		return &RequestLine{}, 0, errors.New("Invalid HTTP version format, we are exclusively working with 1.1")
 	}
 
-	return RequestLine{
+	return &RequestLine{
 		Method:        reqLine[0],
 		RequestTarget: reqLine[1],
 		HttpVersion:   strings.Trim(reqLine[2], "HTTP/"),
-	}, nil
-}
-
-type Request struct {
-	RequestLine RequestLine
-}
-
-type RequestLine struct {
-	HttpVersion   string
-	RequestTarget string
-	Method        string
+	}, len(requestSlice[0]), nil
 }
