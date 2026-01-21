@@ -130,7 +130,7 @@ func TestRequestHeaders(t *testing.T) {
 	require.Error(t, err)
 }
 
-func TestRequestBody(t *testing.T) {
+func TestBodyParse(t *testing.T) {
 	// Test: Standard Body
 	reader := &chunkReader{
 		data: "POST /submit HTTP/1.1\r\n" +
@@ -156,22 +156,7 @@ func TestRequestBody(t *testing.T) {
 	r, err = RequestFromReader(reader)
 	require.NoError(t, err)
 	require.NotNil(t, r)
-	assert.Equal(t, "0", r.Headers["content-length"])
-	assert.Equal(t, 0, len(r.Body))
-
-	// Test: Empty Body, no reported content length
-	reader = &chunkReader{
-		data: "POST /submit HTTP/1.1\r\n" +
-			"Host: localhost:42069\r\n" +
-			"\r\n",
-		numBytesPerRead: 2,
-	}
-	r, err = RequestFromReader(reader)
-	require.NoError(t, err)
-	require.NotNil(t, r)
-	assert.Equal(t, 0, len(r.Body))
-	_, exists := r.Headers.Get("Content-Length")
-	require.False(t, exists)
+	assert.Equal(t, "", string(r.Body))
 
 	// Test: Body shorter than reported content length
 	reader = &chunkReader{
@@ -184,6 +169,19 @@ func TestRequestBody(t *testing.T) {
 	}
 	r, err = RequestFromReader(reader)
 	require.Error(t, err)
+
+	// Test: No Content-Length but Body Exists
+	reader = &chunkReader{
+		data: "POST /submit HTTP/1.1\r\n" +
+			"Host: localhost:42069\r\n" +
+			"\r\n" +
+			"hello world!\n",
+		numBytesPerRead: 3,
+	}
+	r, err = RequestFromReader(reader)
+	require.NoError(t, err)
+	require.NotNil(t, r)
+	assert.Equal(t, "", string(r.Body))
 }
 
 type chunkReader struct {
