@@ -16,7 +16,7 @@ func (r *Request) parse(data []byte) (int, error) {
 	for r.Status != DONE {
 		n, err := r.parseSingle(data[totalBytesParsed:])
 		if err != nil {
-			return totalBytesParsed + n, err
+			return 0, err
 		}
 
 		totalBytesParsed += n

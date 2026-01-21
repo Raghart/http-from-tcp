@@ -3,6 +3,7 @@ package request
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"http-from-tcp/internal/headers"
 	"io"
 	"strings"
@@ -26,7 +27,9 @@ func RequestFromReader(reader io.Reader) (*Request, error) {
 		numBytesRead, err := reader.Read(buf[readToIdx:])
 		if err != nil {
 			if errors.Is(err, io.EOF) && numBytesRead == 0 {
-				req.Status = DONE
+				if req.Status != DONE {
+					return nil, fmt.Errorf("Malformatted request, the file has read %v and has reached the end of the file, remember to close headers with crlf", numBytesRead)
+				}
 				break
 			}
 			return nil, err
