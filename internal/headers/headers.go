@@ -45,6 +45,10 @@ func (h Headers) Parse(data []byte) (n int, done bool, err error) {
 }
 
 func parseKey(key string) (string, error) {
+	if !strings.Contains(key, ":") {
+		return "", errors.New("Malformatted key, valid key must have a ':' next to it")
+	}
+
 	parsedKey := strings.ToLower(strings.Trim(key, ":"))
 	tockenChars := []rune{'!', '#', '$', '%', '&', '*', '+', '-', '.', '^', '_', '|', '~'}
 	for _, letter := range parsedKey {

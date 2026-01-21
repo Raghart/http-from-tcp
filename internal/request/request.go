@@ -1,7 +1,9 @@
 package request
 
 import (
+	"bytes"
 	"errors"
+	"http-from-tcp/internal/headers"
 	"io"
 	"strings"
 	"unicode"
@@ -12,7 +14,7 @@ const bufferSize int = 8
 func RequestFromReader(reader io.Reader) (*Request, error) {
 	buf := make([]byte, bufferSize)
 	readToIdx := 0
-	req := &Request{Status: INITIALIZED}
+	req := &Request{Status: INITIALIZED, Headers: headers.NewHeaders()}
 
 	for req.Status != DONE {
 		if readToIdx >= len(buf) {
@@ -40,18 +42,20 @@ func RequestFromReader(reader io.Reader) (*Request, error) {
 		copy(buf, buf[numBytesParsed:])
 		readToIdx -= numBytesParsed
 	}
-
 	return req, nil
 }
 
-func parseRequestLine(httpRequest []byte) (*RequestLine, int, error) {
-	requestSlice := strings.Split(string(httpRequest), "\r\n")
+const CRLF = "\r\n"
 
-	if len(requestSlice) == 1 {
+func parseRequestLine(httpRequest []byte) (*RequestLine, int, error) {
+	crlfIdx := bytes.Index(httpRequest, []byte(CRLF))
+
+	if crlfIdx == -1 {
 		return nil, 0, nil
 	}
+	reqLineText := string(httpRequest[:crlfIdx])
 
-	reqLine := strings.Split(requestSlice[0], " ")
+	reqLine := strings.Split(reqLineText, " ")
 	if len(reqLine) != 3 {
 		return &RequestLine{}, 0, errors.New("Invalid number of parts in request line")
 	}
@@ -70,5 +74,5 @@ func parseRequestLine(httpRequest []byte) (*RequestLine, int, error) {
 		Method:        reqLine[0],
 		RequestTarget: reqLine[1],
 		HttpVersion:   strings.Trim(reqLine[2], "HTTP/"),
-	}, len(requestSlice[0]), nil
+	}, crlfIdx + 2, nil
 }
