@@ -46,7 +46,7 @@ func TestRequestFieldLine(t *testing.T) {
 	assert.Equal(t, 0, n)
 	assert.False(t, done)
 
-	// Test: Valid 2 headers with the same header
+	// Test: If Header exists and other value want to add info, it appends it
 	headers = NewHeaders()
 	data = []byte("Host: localhost:42069\r\n")
 	n, done, err = headers.Parse(data)
@@ -62,7 +62,7 @@ func TestRequestFieldLine(t *testing.T) {
 	require.NotNil(t, headers)
 	assert.False(t, done)
 	assert.Equal(t, 23, n)
-	assert.Equal(t, "localhost:43000", headers["host"])
+	assert.Equal(t, "localhost:42069, localhost:43000", headers["host"])
 
 	// Test: Valid Done
 	headers = NewHeaders()

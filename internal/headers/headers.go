@@ -3,6 +3,7 @@ package headers
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
 	"unicode"
@@ -32,9 +33,13 @@ func (h Headers) Parse(data []byte) (n int, done bool, err error) {
 	if err != nil {
 		return 0, false, err
 	}
-
 	mapValue := mapSliceData[1]
-	h[mapKey] = mapValue
+
+	if val, exists := h[mapKey]; exists {
+		h[mapKey] = fmt.Sprintf("%s, %s", val, mapValue)
+	} else {
+		h[mapKey] = mapValue
+	}
 
 	return crlfIdx + 2, false, nil
 }
