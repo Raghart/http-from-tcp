@@ -15,7 +15,7 @@ const bufferSize int = 8
 func RequestFromReader(reader io.Reader) (*Request, error) {
 	buf := make([]byte, bufferSize)
 	readToIdx := 0
-	req := &Request{Status: INITIALIZED, Headers: headers.NewHeaders()}
+	req := &Request{Status: INITIALIZED, Headers: headers.NewHeaders(), Body: []byte{}}
 
 	for req.Status != DONE {
 		if readToIdx >= len(buf) {

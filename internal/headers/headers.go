@@ -44,6 +44,12 @@ func (h Headers) Parse(data []byte) (n int, done bool, err error) {
 	return crlfIdx + 2, false, nil
 }
 
+func (h Headers) Get(key string) (string, bool) {
+	parsedKey := strings.ToLower(key)
+	value, exists := h[parsedKey]
+	return value, exists
+}
+
 func parseKey(key string) (string, error) {
 	if !strings.Contains(key, ":") {
 		return "", errors.New("Malformatted key, valid key must have a ':' next to it")
