@@ -3,7 +3,9 @@ package headers
 import (
 	"bytes"
 	"errors"
+	"slices"
 	"strings"
+	"unicode"
 )
 
 type Headers map[string]string
@@ -26,11 +28,37 @@ func (h Headers) Parse(data []byte) (n int, done bool, err error) {
 		return 0, false, errors.New("Invalid Header Format, header must be: 'key: value'")
 	}
 
-	mapKey := strings.Trim(mapSliceData[0], ":")
+	mapKey, err := parseKey(mapSliceData[0])
+	if err != nil {
+		return 0, false, err
+	}
+
 	mapValue := mapSliceData[1]
 	h[mapKey] = mapValue
 
 	return crlfIdx + 2, false, nil
+}
+
+func parseKey(key string) (string, error) {
+	parsedKey := strings.ToLower(strings.Trim(key, ":"))
+	tockenChars := []rune{'!', '#', '$', '%', '&', '*', '+', '-', '.', '^', '_', '|', '~'}
+	for _, letter := range parsedKey {
+		if unicode.IsLetter(letter) {
+			continue
+		}
+
+		if unicode.IsNumber(letter) {
+			continue
+		}
+
+		if slices.Contains(tockenChars, letter) {
+			continue
+		}
+
+		return "", errors.New("Invalid Header, Header must contain only letters, numbers and special characters")
+	}
+
+	return parsedKey, nil
 }
 
 func NewHeaders() Headers {

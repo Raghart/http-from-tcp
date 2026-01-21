@@ -14,7 +14,7 @@ func TestRequestFieldLine(t *testing.T) {
 	n, done, err := headers.Parse(data)
 	require.NoError(t, err)
 	require.NotNil(t, headers)
-	assert.Equal(t, "localhost:42069", headers["Host"])
+	assert.Equal(t, "localhost:42069", headers["host"])
 	assert.Equal(t, 23, n)
 	assert.False(t, done)
 
@@ -24,8 +24,26 @@ func TestRequestFieldLine(t *testing.T) {
 	n, done, err = headers.Parse(data)
 	require.NoError(t, err)
 	require.NotNil(t, headers)
-	assert.Equal(t, "localhost:43000", headers["Host"])
+	assert.Equal(t, "localhost:43000", headers["host"])
 	assert.Equal(t, 37, n)
+	assert.False(t, done)
+
+	// Test: Header key become lowercase when inserted
+	headers = NewHeaders()
+	data = []byte("HOST: localhost:42069\r\n\r\n")
+	n, done, err = headers.Parse(data)
+	require.NoError(t, err)
+	require.NotNil(t, headers)
+	assert.Equal(t, "localhost:42069", headers["host"])
+	assert.Equal(t, 23, n)
+	assert.False(t, done)
+
+	// Test: Header key can't have an invalid character
+	headers = NewHeaders()
+	data = []byte("H©st: localhost:42069\r\n\r\n")
+	n, done, err = headers.Parse(data)
+	require.Error(t, err)
+	assert.Equal(t, 0, n)
 	assert.False(t, done)
 
 	// Test: Valid 2 headers with the same header
@@ -36,7 +54,7 @@ func TestRequestFieldLine(t *testing.T) {
 	require.NotNil(t, headers)
 	assert.False(t, done)
 	assert.Equal(t, 23, n)
-	assert.Equal(t, "localhost:42069", headers["Host"])
+	assert.Equal(t, "localhost:42069", headers["host"])
 
 	secondData := []byte("Host: localhost:43000\r\n")
 	n, done, err = headers.Parse(secondData)
@@ -44,7 +62,7 @@ func TestRequestFieldLine(t *testing.T) {
 	require.NotNil(t, headers)
 	assert.False(t, done)
 	assert.Equal(t, 23, n)
-	assert.Equal(t, "localhost:43000", headers["Host"])
+	assert.Equal(t, "localhost:43000", headers["host"])
 
 	// Test: Valid Done
 	headers = NewHeaders()
