@@ -40,16 +40,11 @@ func GetDefaultHeaders(contentLen int) headers.Headers {
 }
 
 func WriteHeaders(w io.Writer, headers headers.Headers) error {
-	headerSlice := []string{"Content-Length", "Connection", "Content-Type"}
-	for _, key := range headerSlice {
-		val, exists := headers.Get(key)
-		if !exists {
-			return fmt.Errorf("the key %s doesn't exist in the headers", key)
-		}
-
+	for key, val := range headers {
 		headerStr := fmt.Sprintf("%s: %s\r\n", key, val)
 		w.Write([]byte(headerStr))
 	}
+
 	w.Write([]byte("\r\n"))
 	return nil
 }
