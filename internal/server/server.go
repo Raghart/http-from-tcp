@@ -20,6 +20,7 @@ func Serve(port int) (*Server, error) {
 	}
 
 	server := &Server{Listener: l, Port: port, isOpen: atomic.Bool{}}
+	server.isOpen.Store(true)
 	go server.listen()
 	return server, nil
 }
@@ -36,7 +37,7 @@ func (s *Server) listen() {
 	for {
 		conn, err := s.Listener.Accept()
 		if err != nil {
-			if s.isOpen.Load() {
+			if !s.isOpen.Load() {
 				return
 			}
 			log.Printf("there was an error while trying to establish a connection: %v", err)
