@@ -19,7 +19,7 @@ func RequestFromReader(reader io.Reader) (*Request, error) {
 
 	for req.Status != DONE {
 		if readToIdx >= len(buf) {
-			newBuff := make([]byte, len(buf)*2)
+			newBuff := make([]byte, len(buf)*3)
 			copy(newBuff, buf)
 			buf = newBuff
 		}

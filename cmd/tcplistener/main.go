@@ -35,6 +35,9 @@ func main() {
 			fmt.Printf("- %s: %s\n", key, value)
 		}
 
+		fmt.Println("Body:")
+		fmt.Println(string(req.Body))
+
 		fmt.Println("The connection has been closed!")
 	}
 }

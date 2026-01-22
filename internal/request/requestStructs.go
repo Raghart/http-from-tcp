@@ -61,8 +61,6 @@ func (r *Request) parseSingle(data []byte) (int, error) {
 		}
 		numLength, err := strconv.Atoi(length)
 
-		fmt.Printf("Content-Length: %v\n", numLength)
-
 		if err != nil {
 			return 0, fmt.Errorf("the length of the content is not a valid number: %w", err)
 		}
@@ -72,9 +70,7 @@ func (r *Request) parseSingle(data []byte) (int, error) {
 			return 0, nil
 		}
 
-		fmt.Printf("data to body: %v\n", string(data))
 		r.Body = append(r.Body, data...)
-		fmt.Printf("Body: %v\n", string(r.Body))
 
 		if len(r.Body) > numLength {
 			return 0, errors.New("error: body is larger than the reported in the Content-Length")
