@@ -2,6 +2,7 @@ package server
 
 import (
 	"fmt"
+	"http-from-tcp/internal/response"
 	"log"
 	"net"
 	"sync/atomic"
@@ -20,24 +21,26 @@ func Serve(port int) (*Server, error) {
 	}
 
 	server := &Server{Listener: l, Port: port, isOpen: atomic.Bool{}}
-	server.isOpen.Store(true)
 	go server.listen()
 	return server, nil
 }
 
 func (s *Server) Close() error {
-	s.isOpen.Store(false)
-	if s.Listener != nil {
-		return s.Listener.Close()
+	err := s.Listener.Close()
+	if err != nil {
+		return err
 	}
+	s.isOpen.Store(false)
 	return nil
 }
 
 func (s *Server) listen() {
 	for {
 		conn, err := s.Listener.Accept()
+		s.isOpen.Store(true)
+
 		if err != nil {
-			if !s.isOpen.Load() {
+			if s.isOpen.Load() {
 				return
 			}
 			log.Printf("there was an error while trying to establish a connection: %v", err)
@@ -50,11 +53,14 @@ func (s *Server) listen() {
 func (s *Server) handle(conn net.Conn) {
 	defer conn.Close()
 
-	response := "HTTP/1.1 200 OK\r\n" +
-		"Content-Type: text/plain\r\n" +
-		"Content-Length: 13\r\n" +
-		"\r\n" +
-		"Hello World!\r\n"
+	err := response.WriteStatusLine(conn, response.OK)
+	if err != nil {
+		log.Fatal(err)
+	}
 
-	conn.Write([]byte(response))
+	headers := response.GetDefaultHeaders(0)
+	err = response.WriteHeaders(conn, headers)
+	if err != nil {
+		log.Fatal(err)
+	}
 }
