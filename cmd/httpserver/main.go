@@ -4,7 +4,6 @@ import (
 	"http-from-tcp/internal/request"
 	"http-from-tcp/internal/response"
 	"http-from-tcp/internal/server"
-	"io"
 	"log"
 	"os"
 	"os/signal"
@@ -14,16 +13,16 @@ import (
 const port = 42069
 
 func main() {
-	server, err := server.Serve(port, func(w io.Writer, req *request.Request) *response.HandlerError {
+	server, err := server.Serve(port, func(w *response.Writer, req *request.Request) *response.HandlerError {
 		if req.RequestLine.RequestTarget == "/yourproblem" {
-			return &response.HandlerError{Status: 400, Message: "Your problem is not my problem\n"}
+			return &response.HandlerError{Status: 400, Message: badRequestHTML}
 		}
 
 		if req.RequestLine.RequestTarget == "/myproblem" {
-			return &response.HandlerError{Status: 500, Message: "Woopsie, my bad\n"}
+			return &response.HandlerError{Status: 500, Message: badServerHTML}
 		}
 
-		w.Write([]byte("All good, frfr\n"))
+		w.Body.Write([]byte(goodResponseHTML))
 		return nil
 	})
 

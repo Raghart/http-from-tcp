@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"http-from-tcp/internal/request"
 	"http-from-tcp/internal/response"
-	"io"
 	"log"
 	"net"
 	"sync/atomic"
@@ -57,40 +56,43 @@ func (s *Server) listen() {
 func (s *Server) handle(conn net.Conn) {
 	defer conn.Close()
 	req, err := request.RequestFromReader(conn)
+	buffer := &bytes.Buffer{}
+	res := &response.Writer{Conn: conn, Body: buffer}
+
 	if err != nil {
-		writeError(conn, &response.HandlerError{Status: response.BadRequest, Message: err.Error()})
+		writeError(res, &response.HandlerError{Status: response.BadRequest, Message: err.Error()})
 		return
 	}
 
-	buffer := &bytes.Buffer{}
-	handlerErr := s.handler(buffer, req)
+	handlerErr := s.handler(res, req)
 
 	if handlerErr != nil {
-		writeError(conn, handlerErr)
-		conn.Write([]byte(handlerErr.Message))
+		writeError(res, handlerErr)
 	}
 
 	if handlerErr == nil {
 		headers := response.GetDefaultHeaders(buffer.Len())
-		if err := response.WriteStatusLine(conn, response.OK); err != nil {
+		if err := res.WriteStatusLine(response.OK); err != nil {
 			log.Fatal(err)
 		}
 
-		if err := response.WriteHeaders(conn, headers); err != nil {
+		if err := res.WriteHeaders(headers); err != nil {
 			log.Fatal(err)
 		}
 
-		conn.Write(buffer.Bytes())
+		res.WriteBody(buffer.Bytes())
 	}
 }
 
-func writeError(w io.Writer, errorHandler *response.HandlerError) {
-	if err := response.WriteStatusLine(w, errorHandler.Status); err != nil {
+func writeError(w *response.Writer, errorHandler *response.HandlerError) {
+	if err := w.WriteStatusLine(errorHandler.Status); err != nil {
 		log.Fatal(err)
 	}
 
 	headers := response.GetDefaultHeaders(len(errorHandler.Message))
-	if err := response.WriteHeaders(w, headers); err != nil {
+	if err := w.WriteHeaders(headers); err != nil {
 		log.Fatal(err)
 	}
+
+	w.WriteBody([]byte(errorHandler.Message))
 }

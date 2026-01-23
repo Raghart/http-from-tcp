@@ -7,18 +7,24 @@ import (
 	"http-from-tcp/internal/request"
 	"io"
 	"log"
+	"net"
 )
 
-func WriteStatusLine(w io.Writer, statusCode StatusCode) error {
+type Writer struct {
+	Conn net.Conn
+	Body io.Writer
+}
+
+func (w Writer) WriteStatusLine(statusCode StatusCode) error {
 	switch statusCode {
 	case OK:
-		w.Write([]byte("HTTP/1.1 200 OK\r\n"))
+		w.Conn.Write([]byte("HTTP/1.1 200 OK\r\n"))
 		return nil
 	case BadRequest:
-		w.Write([]byte("HTTP/1.1 400 Bad Request\r\n"))
+		w.Conn.Write([]byte("HTTP/1.1 400 Bad Request\r\n"))
 		return nil
 	case ServerError:
-		w.Write([]byte("HTTP/1.1 500 Internal Server Error\r\n"))
+		w.Conn.Write([]byte("HTTP/1.1 500 Internal Server Error\r\n"))
 		return nil
 	default:
 		return errors.New("Invalid status code\r\n")
@@ -28,7 +34,7 @@ func WriteStatusLine(w io.Writer, statusCode StatusCode) error {
 func GetDefaultHeaders(contentLen int) headers.Headers {
 	newHeaders := headers.NewHeaders()
 	httpHeaderSlice := []string{fmt.Sprintf("Content-Length: %d\r\n", contentLen),
-		"Connection: close\r\n", "Content-Type: text/plain\r\n"}
+		"Connection: close\r\n", "Content-Type: text/html\r\n"}
 
 	for _, header := range httpHeaderSlice {
 		_, _, err := newHeaders.Parse([]byte(header))
@@ -40,19 +46,23 @@ func GetDefaultHeaders(contentLen int) headers.Headers {
 	return newHeaders
 }
 
-func WriteHeaders(w io.Writer, headers headers.Headers) error {
+func (w Writer) WriteHeaders(headers headers.Headers) error {
 	for key, val := range headers {
 		headerStr := fmt.Sprintf("%s: %s\r\n", key, val)
-		w.Write([]byte(headerStr))
+		w.Conn.Write([]byte(headerStr))
 	}
 
-	w.Write([]byte("\r\n"))
+	w.Conn.Write([]byte("\r\n"))
 	return nil
+}
+
+func (w Writer) WriteBody(p []byte) (int, error) {
+	return w.Conn.Write(p)
 }
 
 type StatusCode int
 
-type Handler func(w io.Writer, req *request.Request) *HandlerError
+type Handler func(w *Writer, req *request.Request) *HandlerError
 
 type HandlerError struct {
 	Status  StatusCode
