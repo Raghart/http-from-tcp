@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"http-from-tcp/internal/headers"
+	"http-from-tcp/internal/request"
 	"io"
 	"log"
 )
@@ -50,6 +51,13 @@ func WriteHeaders(w io.Writer, headers headers.Headers) error {
 }
 
 type StatusCode int
+
+type Handler func(w io.Writer, req *request.Request) *HandlerError
+
+type HandlerError struct {
+	Status  StatusCode
+	Message string
+}
 
 const (
 	OK          StatusCode = 200
