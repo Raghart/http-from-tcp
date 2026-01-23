@@ -50,11 +50,11 @@ func (s *Server) listen() {
 			log.Printf("there was an error while trying to establish a connection: %v", err)
 			continue
 		}
-		go s.handle(conn, s.handler)
+		go s.handle(conn)
 	}
 }
 
-func (s *Server) handle(conn net.Conn, handler response.Handler) {
+func (s *Server) handle(conn net.Conn) {
 	defer conn.Close()
 	req, err := request.RequestFromReader(conn)
 	if err != nil {
@@ -62,7 +62,7 @@ func (s *Server) handle(conn net.Conn, handler response.Handler) {
 	}
 
 	buffer := &bytes.Buffer{}
-	handlerErr := handler(buffer, req)
+	handlerErr := s.handler(buffer, req)
 
 	if handlerErr != nil {
 		writeError(conn, handlerErr)
