@@ -58,7 +58,8 @@ func (s *Server) handle(conn net.Conn) {
 	defer conn.Close()
 	req, err := request.RequestFromReader(conn)
 	if err != nil {
-		log.Fatal(err)
+		writeError(conn, &response.HandlerError{Status: response.BadRequest, Message: err.Error()})
+		return
 	}
 
 	buffer := &bytes.Buffer{}
