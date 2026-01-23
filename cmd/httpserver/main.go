@@ -13,17 +13,18 @@ import (
 const port = 42069
 
 func main() {
-	server, err := server.Serve(port, func(w *response.Writer, req *request.Request) *response.HandlerError {
+	server, err := server.Serve(port, func(w *response.Writer, req *request.Request) {
 		if req.RequestLine.RequestTarget == "/yourproblem" {
-			return &response.HandlerError{Status: 400, Message: badRequestHTML}
+			handle400(w, req)
+			return
 		}
 
 		if req.RequestLine.RequestTarget == "/myproblem" {
-			return &response.HandlerError{Status: 500, Message: badServerHTML}
+			handle500(w, req)
+			return
 		}
 
-		w.Body.Write([]byte(goodResponseHTML))
-		return nil
+		handle200(w, req)
 	})
 
 	if err != nil {

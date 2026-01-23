@@ -6,12 +6,7 @@ import (
 
 type StatusCode int
 
-type Handler func(w *Writer, req *request.Request) *HandlerError
-
-type HandlerError struct {
-	Status  StatusCode
-	Message string
-}
+type Handler func(w *Writer, req *request.Request)
 
 const (
 	OK          StatusCode = 200

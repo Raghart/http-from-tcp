@@ -1,7 +1,6 @@
 package server
 
 import (
-	"bytes"
 	"fmt"
 	"http-from-tcp/internal/request"
 	"http-from-tcp/internal/response"
@@ -55,44 +54,15 @@ func (s *Server) listen() {
 
 func (s *Server) handle(conn net.Conn) {
 	defer conn.Close()
+	res := &response.Writer{Conn: conn}
 	req, err := request.RequestFromReader(conn)
-	buffer := &bytes.Buffer{}
-	res := &response.Writer{Conn: conn, Body: buffer}
-
 	if err != nil {
-		writeError(res, &response.HandlerError{Status: response.BadRequest, Message: err.Error()})
-		return
+		res.WriteStatusLine(response.BadRequest)
+		body := fmt.Sprintf("Error while trying to parse the request: %v", err)
+		headers := response.GetDefaultHeaders(len(body))
+		res.WriteHeaders(headers)
+		res.WriteBody([]byte(body))
 	}
 
-	handlerErr := s.handler(res, req)
-
-	if handlerErr != nil {
-		writeError(res, handlerErr)
-	}
-
-	if handlerErr == nil {
-		headers := response.GetDefaultHeaders(buffer.Len())
-		if err := res.WriteStatusLine(response.OK); err != nil {
-			log.Fatal(err)
-		}
-
-		if err := res.WriteHeaders(headers); err != nil {
-			log.Fatal(err)
-		}
-
-		res.WriteBody(buffer.Bytes())
-	}
-}
-
-func writeError(w *response.Writer, errorHandler *response.HandlerError) {
-	if err := w.WriteStatusLine(errorHandler.Status); err != nil {
-		log.Fatal(err)
-	}
-
-	headers := response.GetDefaultHeaders(len(errorHandler.Message))
-	if err := w.WriteHeaders(headers); err != nil {
-		log.Fatal(err)
-	}
-
-	w.WriteBody([]byte(errorHandler.Message))
+	s.handler(res, req)
 }

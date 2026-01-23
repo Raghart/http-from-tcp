@@ -10,11 +10,12 @@ import (
 )
 
 type Writer struct {
-	Conn net.Conn
-	Body io.Writer
+	Conn    net.Conn
+	Body    io.Writer
+	Chunked bool
 }
 
-func (w Writer) WriteStatusLine(statusCode StatusCode) error {
+func (w *Writer) WriteStatusLine(statusCode StatusCode) error {
 	switch statusCode {
 	case OK:
 		w.Conn.Write([]byte("HTTP/1.1 200 OK\r\n"))
@@ -33,7 +34,7 @@ func (w Writer) WriteStatusLine(statusCode StatusCode) error {
 func GetDefaultHeaders(contentLen int) headers.Headers {
 	newHeaders := headers.NewHeaders()
 	httpHeaderSlice := []string{fmt.Sprintf("Content-Length: %d\r\n", contentLen),
-		"Connection: close\r\n", "Content-Type: text/html\r\n"}
+		"Connection: close\r\n", "Content-Type: text/plain\r\n"}
 
 	for _, header := range httpHeaderSlice {
 		_, _, err := newHeaders.Parse([]byte(header))
@@ -45,7 +46,7 @@ func GetDefaultHeaders(contentLen int) headers.Headers {
 	return newHeaders
 }
 
-func (w Writer) WriteHeaders(headers headers.Headers) error {
+func (w *Writer) WriteHeaders(headers headers.Headers) error {
 	for key, val := range headers {
 		headerStr := fmt.Sprintf("%s: %s\r\n", key, val)
 		w.Conn.Write([]byte(headerStr))
@@ -55,6 +56,16 @@ func (w Writer) WriteHeaders(headers headers.Headers) error {
 	return nil
 }
 
-func (w Writer) WriteBody(p []byte) (int, error) {
+func (w *Writer) WriteBody(p []byte) (int, error) {
 	return w.Conn.Write(p)
+}
+
+func (w *Writer) WriteChunkedBody(p []byte) (int, error) {
+	hexSize := fmt.Sprintf("%x\r\n", len(p))
+	body := fmt.Sprintf("%s%s\r\n", hexSize, string(p))
+	return w.Conn.Write([]byte(body))
+}
+
+func (w *Writer) WriteChunkedBodyDone() (int, error) {
+	return w.Conn.Write([]byte("0\r\n\r\n"))
 }

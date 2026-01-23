@@ -50,6 +50,16 @@ func (h Headers) Get(key string) (string, bool) {
 	return value, exists
 }
 
+func (h Headers) Override(key, value string) error {
+	parsedKey := strings.ToLower(key)
+	if _, exists := h[parsedKey]; !exists {
+		return fmt.Errorf("The key trying to override '%s' doesn't exist in the headers", key)
+	}
+
+	h[parsedKey] = value
+	return nil
+}
+
 func parseKey(key string) (string, error) {
 	if !strings.Contains(key, ":") {
 		return "", errors.New("Malformatted key, valid key must have a ':' next to it")
