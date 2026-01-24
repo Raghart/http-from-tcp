@@ -4,24 +4,29 @@ import (
 	"errors"
 	"fmt"
 	"http-from-tcp/internal/headers"
+	"io"
 	"log"
 	"net"
 )
 
 type Writer struct {
-	Conn net.Conn
+	conn io.Writer
+}
+
+func NewWriter(conn net.Conn) *Writer {
+	return &Writer{conn: conn}
 }
 
 func (w *Writer) WriteStatusLine(statusCode StatusCode) error {
 	switch statusCode {
 	case OK:
-		w.Conn.Write([]byte("HTTP/1.1 200 OK\r\n"))
+		w.conn.Write([]byte("HTTP/1.1 200 OK\r\n"))
 		return nil
 	case BadRequest:
-		w.Conn.Write([]byte("HTTP/1.1 400 Bad Request\r\n"))
+		w.conn.Write([]byte("HTTP/1.1 400 Bad Request\r\n"))
 		return nil
 	case ServerError:
-		w.Conn.Write([]byte("HTTP/1.1 500 Internal Server Error\r\n"))
+		w.conn.Write([]byte("HTTP/1.1 500 Internal Server Error\r\n"))
 		return nil
 	default:
 		return errors.New("Invalid status code\r\n")
@@ -60,15 +65,15 @@ func GetChunkHeaders() headers.Headers {
 func (w *Writer) WriteHeaders(headers headers.Headers) error {
 	for key, val := range headers {
 		headerStr := fmt.Sprintf("%s: %s\r\n", key, val)
-		w.Conn.Write([]byte(headerStr))
+		w.conn.Write([]byte(headerStr))
 	}
 
-	w.Conn.Write([]byte("\r\n"))
+	w.conn.Write([]byte("\r\n"))
 	return nil
 }
 
 func (w *Writer) WriteBody(p []byte) (int, error) {
-	return w.Conn.Write(p)
+	return w.conn.Write(p)
 }
 
 func (w *Writer) WriteChunkedBody(p []byte) (int, error) {
@@ -79,4 +84,8 @@ func (w *Writer) WriteChunkedBody(p []byte) (int, error) {
 
 func (w *Writer) WriteChunkedBodyDone() (int, error) {
 	return w.WriteBody([]byte("0\r\n\r\n"))
+}
+
+func (w *Writer) WriteTrailers(h headers.Headers) error {
+	return w.WriteHeaders(h)
 }

@@ -54,7 +54,7 @@ func (s *Server) listen() {
 
 func (s *Server) handle(conn net.Conn) {
 	defer conn.Close()
-	res := &response.Writer{Conn: conn}
+	res := response.NewWriter(conn)
 	req, err := request.RequestFromReader(conn)
 	if err != nil {
 		res.WriteStatusLine(response.BadRequest)
