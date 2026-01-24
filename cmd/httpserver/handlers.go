@@ -41,12 +41,11 @@ func handleChunked(res *response.Writer, req *request.Request) {
 
 	streamRes, err := http.Get(httpBinPath)
 	if err != nil {
-		res.WriteStatusLine(response.BadRequest)
-		body := fmt.Sprintf("Error while recieving the streams: %v", err)
-		headers := response.GetDefaultHeaders(len(body))
-		res.WriteHeaders(headers)
-		res.WriteBody([]byte(body))
+		handle500(res, req)
+		return
 	}
+
+	defer streamRes.Body.Close()
 
 	res.WriteStatusLine(response.OK)
 	headers := response.GetChunkHeaders()

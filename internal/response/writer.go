@@ -74,9 +74,9 @@ func (w *Writer) WriteBody(p []byte) (int, error) {
 func (w *Writer) WriteChunkedBody(p []byte) (int, error) {
 	hexSize := fmt.Sprintf("%x\r\n", len(p))
 	body := fmt.Sprintf("%s%s\r\n", hexSize, string(p))
-	return w.Conn.Write([]byte(body))
+	return w.WriteBody([]byte(body))
 }
 
 func (w *Writer) WriteChunkedBodyDone() (int, error) {
-	return w.Conn.Write([]byte("0\r\n\r\n"))
+	return w.WriteBody([]byte("0\r\n\r\n"))
 }
