@@ -60,6 +60,10 @@ func (h Headers) Override(key, value string) error {
 	return nil
 }
 
+func (h Headers) AddTrailer(key, value string) {
+	h[key] = value
+}
+
 func parseKey(key string) (string, error) {
 	if !strings.Contains(key, ":") {
 		return "", errors.New("Malformatted key, valid key must have a ':' next to it")

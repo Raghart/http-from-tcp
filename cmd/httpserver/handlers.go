@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"http-from-tcp/internal/request"
@@ -52,19 +53,30 @@ func handleChunked(res *response.Writer, req *request.Request) {
 	res.WriteHeaders(headers)
 
 	buffer := make([]byte, 1024)
+	totalBuffer := make([]byte, 0)
+
 	for {
 		n, err := streamRes.Body.Read(buffer)
+
 		if err != nil {
 			if errors.Is(err, io.EOF) {
-				res.WriteChunkedBody(buffer[:n])
+				if n > 0 {
+					res.WriteChunkedBody(buffer[:n])
+					totalBuffer = append(totalBuffer, buffer[:n]...)
+				}
 				break
 			}
 			log.Fatal(err)
 		}
-		fmt.Println(string(buffer[:n]))
+
 		if n > 0 {
 			res.WriteChunkedBody(buffer[:n])
+			totalBuffer = append(totalBuffer, buffer[:n]...)
 		}
 	}
+
 	res.WriteChunkedBodyDone()
+	hash := sha256.Sum256(totalBuffer)
+	trailers := response.GetTrailers(hash, len(totalBuffer))
+	res.WriteTrailers(trailers)
 }

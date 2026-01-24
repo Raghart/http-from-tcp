@@ -51,7 +51,8 @@ func GetDefaultHeaders(contentLen int) headers.Headers {
 func GetChunkHeaders() headers.Headers {
 	newHeaders := headers.NewHeaders()
 	httpHeaderSlice := []string{"Transfer-Encoding: chunked\r\n", "Connection: close\r\n",
-		"Content-Type: text/plain\r\n"}
+		"Content-Type: text/plain\r\n", "Trailer: X-Content-Sha256\r\n",
+		"Trailer: X-Content-Length\r\n"}
 
 	for _, header := range httpHeaderSlice {
 		_, _, err := newHeaders.Parse([]byte(header))
@@ -59,6 +60,15 @@ func GetChunkHeaders() headers.Headers {
 			log.Fatalf("error while trying to parse the chunked headers: %v", err)
 		}
 	}
+	return newHeaders
+}
+
+func GetTrailers(hash [32]byte, contentLength int) headers.Headers {
+	newHeaders := headers.NewHeaders()
+
+	newHeaders.AddTrailer("X-Content-Sha256", fmt.Sprintf("%x", hash))
+	newHeaders.AddTrailer("X-Content-Length", fmt.Sprintf("%d", contentLength))
+
 	return newHeaders
 }
 
@@ -83,9 +93,20 @@ func (w *Writer) WriteChunkedBody(p []byte) (int, error) {
 }
 
 func (w *Writer) WriteChunkedBodyDone() (int, error) {
-	return w.WriteBody([]byte("0\r\n\r\n"))
+	return w.conn.Write([]byte("0\r\n"))
 }
 
 func (w *Writer) WriteTrailers(h headers.Headers) error {
-	return w.WriteHeaders(h)
+	for key, val := range h {
+		trailer := fmt.Sprintf("%s: %s\r\n", key, val)
+		_, err := w.conn.Write([]byte(trailer))
+		if err != nil {
+			return err
+		}
+	}
+	_, err := w.conn.Write([]byte("\r\n"))
+	if err != nil {
+		return err
+	}
+	return nil
 }
