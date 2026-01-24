@@ -25,7 +25,7 @@ func (h Headers) Parse(data []byte) (n int, done bool, err error) {
 
 	mapSliceData := strings.Fields(string(data[:crlfIdx]))
 
-	if len(mapSliceData) != 2 {
+	if len(mapSliceData) < 2 {
 		return 0, false, errors.New("Invalid Header Format, header must be: 'key: value'")
 	}
 

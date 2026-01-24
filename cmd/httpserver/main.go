@@ -20,6 +20,11 @@ func main() {
 			return
 		}
 
+		if req.RequestLine.RequestTarget == "/video" {
+			handleVideo(w, req)
+			return
+		}
+
 		if req.RequestLine.RequestTarget == "/myproblem" {
 			handle500(w, req)
 			return

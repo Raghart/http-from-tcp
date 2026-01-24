@@ -9,6 +9,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"os"
 	"strings"
 )
 
@@ -79,4 +80,28 @@ func handleChunked(res *response.Writer, req *request.Request) {
 	hash := sha256.Sum256(totalBuffer)
 	trailers := response.GetTrailers(hash, len(totalBuffer))
 	res.WriteTrailers(trailers)
+}
+
+func handleVideo(res *response.Writer, req *request.Request) {
+	videoData, err := os.ReadFile("assets/vim.mp4")
+	if err != nil {
+		handle500(res, req)
+		return
+	}
+
+	res.WriteStatusLine(response.OK)
+	headers := response.GetDefaultHeaders(len(videoData))
+	if err := headers.Override("Content-Type", "video/mp4"); err != nil {
+		handle500(res, req)
+		return
+	}
+	if err := res.WriteHeaders(headers); err != nil {
+		handle500(res, req)
+		return
+	}
+
+	_, err = res.WriteBody(videoData)
+	if err != nil {
+		log.Fatal(err)
+	}
 }
