@@ -97,16 +97,5 @@ func (w *Writer) WriteChunkedBodyDone() (int, error) {
 }
 
 func (w *Writer) WriteTrailers(h headers.Headers) error {
-	for key, val := range h {
-		trailer := fmt.Sprintf("%s: %s\r\n", key, val)
-		_, err := w.conn.Write([]byte(trailer))
-		if err != nil {
-			return err
-		}
-	}
-	_, err := w.conn.Write([]byte("\r\n"))
-	if err != nil {
-		return err
-	}
-	return nil
+	return w.WriteHeaders(h)
 }
