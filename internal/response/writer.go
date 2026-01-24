@@ -4,15 +4,12 @@ import (
 	"errors"
 	"fmt"
 	"http-from-tcp/internal/headers"
-	"io"
 	"log"
 	"net"
 )
 
 type Writer struct {
-	Conn    net.Conn
-	Body    io.Writer
-	Chunked bool
+	Conn net.Conn
 }
 
 func (w *Writer) WriteStatusLine(statusCode StatusCode) error {
@@ -43,6 +40,20 @@ func GetDefaultHeaders(contentLen int) headers.Headers {
 		}
 	}
 
+	return newHeaders
+}
+
+func GetChunkHeaders() headers.Headers {
+	newHeaders := headers.NewHeaders()
+	httpHeaderSlice := []string{"Transfer-Encoding: chunked\r\n", "Connection: close\r\n",
+		"Content-Type: text/plain\r\n"}
+
+	for _, header := range httpHeaderSlice {
+		_, _, err := newHeaders.Parse([]byte(header))
+		if err != nil {
+			log.Fatalf("error while trying to parse the chunked headers: %v", err)
+		}
+	}
 	return newHeaders
 }
 

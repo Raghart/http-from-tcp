@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 )
 
@@ -21,6 +22,11 @@ func main() {
 
 		if req.RequestLine.RequestTarget == "/myproblem" {
 			handle500(w, req)
+			return
+		}
+
+		if strings.HasPrefix(req.RequestLine.RequestTarget, "/httpbin/") {
+			handleChunked(w, req)
 			return
 		}
 
